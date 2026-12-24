@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import { v4 as randomUUID } from 'uuid';
 
 export function checkout(items) {
   if (!Array.isArray(items) || !items.length) throw new RangeError('Empty cart');

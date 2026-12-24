@@ -1,0 +1,44 @@
+pipeline:
+  name: Checkout compliance
+  identifier: checkout_compliance
+  orgIdentifier: <+input>
+  projectIdentifier: <+input>
+  properties:
+    ci:
+      codebase:
+        connectorRef: <+input>
+        repoName: <+input>
+        build: <+input>
+  stages:
+  - stage:
+      name: Compliance
+      identifier: compliance
+      type: CI
+      spec:
+        cloneCodebase: true
+        platform:
+          os: Linux
+          arch: Amd64
+        runtime:
+          type: Cloud
+          spec: {}
+        execution:
+          steps:
+          - step:
+              name: DevGuard check
+              identifier: devguard_check
+              type: Plugin
+              spec:
+                connectorRef: <+input>
+                image: ghcr.io/nithin999989/devguard-harness:0.1.0
+                settings:
+                  mode: check
+                  path: src
+                  config: devguard.yaml
+                  fail_on: error
+                  format: console
+                reports:
+                  type: JUnit
+                  spec:
+                    paths:
+                    - devguard-report.xml

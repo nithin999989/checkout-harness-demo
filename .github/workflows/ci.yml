@@ -1,0 +1,56 @@
+name: Checkout CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  gate:
+    name: DevGuard Harness plugin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Scan checkout source
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/workspace" \
+            -e PLUGIN_PATH=src -e PLUGIN_CONFIG=devguard.yaml \
+            -e PLUGIN_FAIL_ON=error -e PLUGIN_FORMAT=console \
+            -e PLUGIN_PIPELINE=checkout -e PLUGIN_BRANCH="$GITHUB_REF_NAME" \
+            ghcr.io/nithin999989/devguard-harness:0.1.0
+      - name: Show findings
+        if: always()
+        run: |
+          if test -f devguard-report.xml; then
+            node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const results = JSON.parse(fs.readFileSync('devguard.sarif')).runs[0].results;
+          const lines = ['## Checkout dependency policy', ''];
+          for (const result of results) {
+            const {artifactLocation, region} = result.locations[0].physicalLocation;
+            const file = artifactLocation.uri, line = region.startLine;
+            const message = result.message.text.replaceAll('%', '%25').replaceAll('\n','%0A').replaceAll('\r','%0D');
+            console.log(`::error file=${file},line=${line},title=DevGuard::${message}`);
+            lines.push(`- **${file}:${line}** ${message}`);
+          }
+          if (!results.length) lines.push('No policy violations. Checkout tests can proceed.');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n')+'\n');
+          JS
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: devguard-reports
+          path: |
+            devguard-report.xml
+            devguard.sarif
+            devguard-summary.txt
+  tests:
+    name: Checkout tests
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --test

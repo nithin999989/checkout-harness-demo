@@ -1,0 +1,13 @@
+kind: pipeline
+spec:
+  stages:
+    - name: DevGuard
+      type: ci
+      spec:
+        steps:
+          - name: Company policy
+            type: run
+            spec:
+              container: ghcr.io/nithin999989/devguard-harness:0.1.0
+              script: |
+                PLUGIN_PATH=src PLUGIN_FORMAT=console python /run.py

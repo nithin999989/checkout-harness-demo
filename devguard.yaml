@@ -1,0 +1,8 @@
+company: {name: Acme}
+project: {name: checkout, team: orders}
+rules:
+  packages:
+    - external: uuid
+      internal: crypto
+      languages: [javascript]
+      severity: error
